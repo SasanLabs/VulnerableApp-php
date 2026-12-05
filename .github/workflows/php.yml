@@ -31,6 +31,27 @@ jobs:
             --form 'file=@upload-test.png;type=image/png' | grep --quiet '"isValid":true'
           curl --fail --silent http://localhost:8080/VulnerableApp-php/images/upload-test.png \
             | grep --quiet --fixed-strings --line-regexp 'test image'
+      - name: Run DAST ground-truth contract checks
+        run: |
+          dast="$(curl --fail --silent http://localhost:8080/VulnerableApp-php/scanner/dast)"
+          # Every row is an HTTP endpoint and carries the CWE and WASC IDs as sorted, unique,
+          # positive integers next to the vulnerabilityTypes names.
+          jq --exit-status 'length > 0 and all(.[];
+              .protocol == "HTTP"
+              and (.vulnerabilityTypes | type == "array" and length > 0)
+              and all(.cweIds, .wascIds;
+                  type == "array"
+                  and all(.[]; type == "number" and . > 0 and . == floor)
+                  and . == unique))' <<< "$dast"
+          expect_row() {
+            jq --exit-status --arg level "$1" --argjson expected "$2" \
+              '[.[] | select(.url | endswith("/VulnerableApp-php/" + $level))
+                | {vulnerabilityTypes, cweIds, wascIds}] == [$expected]' <<< "$dast"
+          }
+          expect_row NoSQLInjection/LEVEL_1 '{"vulnerabilityTypes":["MongoDB NoSQL Injection"],"cweIds":[943],"wascIds":[19]}'
+          expect_row NoSQLInjection/LEVEL_4 '{"vulnerabilityTypes":["Insecure Credential Storage"],"cweIds":[256],"wascIds":[13]}'
+          expect_row MagicHash/LEVEL_1 '{"vulnerabilityTypes":["Magic Hash Exploitation"],"cweIds":[704],"wascIds":[2]}'
+          expect_row FileUpload/LEVEL_1 '{"vulnerabilityTypes":["Unrestricted File Upload"],"cweIds":[434],"wascIds":[]}'
       - name: Stop services
         if: always()
         run: docker compose down --volumes
