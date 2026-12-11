@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace scanner;
 
+use facadeSchema\IdentifierType;
 use facadeSchema\VulnerabilityDefinition;
 use facadeSchema\VulnerabilityLevelDefinition;
 use framework\Bootstrap;
 
 require_once __DIR__ . "/../framework/Bootstrap.php";
+require_once __DIR__ . "/../FacadeSchema/IdentifierType.php";
 
 class DASTScanner
 {
@@ -52,7 +54,7 @@ class DASTScanner
     {
         $names = [];
         foreach ($vulnerabilityTypes as $vulnerabilityType) {
-            if (strtoupper($vulnerabilityType->get_identifier_type()) !== "CUSTOM") {
+            if ($vulnerabilityType->get_identifier_type() !== IdentifierType::CUSTOM) {
                 continue;
             }
             $value = $vulnerabilityType->get_value();
@@ -65,16 +67,18 @@ class DASTScanner
     }
 
     /**
-     * Converts the stored string IDs of one identifier type, "CWE" or "WASC", into the positive
+     * Converts the stored string IDs of one identifier type, CWE or WASC, into the positive
      * integers the DAST ground-truth schema expects, without duplicates and in ascending order.
      * A value that is not a positive integer is left out instead of being guessed, so a row
      * without a mapping gets an empty list.
      */
-    private function getIdentifiers(array $vulnerabilityTypes, string $identifierType): array
-    {
+    private function getIdentifiers(
+        array $vulnerabilityTypes,
+        IdentifierType $identifierType
+    ): array {
         $ids = [];
         foreach ($vulnerabilityTypes as $vulnerabilityType) {
-            if (strtoupper($vulnerabilityType->get_identifier_type()) !== $identifierType) {
+            if ($vulnerabilityType->get_identifier_type() !== $identifierType) {
                 continue;
             }
             $id = filter_var($vulnerabilityType->get_value(), FILTER_VALIDATE_INT, [
@@ -115,8 +119,14 @@ class DASTScanner
                     "vulnerabilityTypes" => $this->getVulnerabilityTypeNames(
                         $vulnerabilityTypes
                     ),
-                    "cweIds" => $this->getIdentifiers($vulnerabilityTypes, "CWE"),
-                    "wascIds" => $this->getIdentifiers($vulnerabilityTypes, "WASC"),
+                    "cweIds" => $this->getIdentifiers(
+                        $vulnerabilityTypes,
+                        IdentifierType::CWE
+                    ),
+                    "wascIds" => $this->getIdentifiers(
+                        $vulnerabilityTypes,
+                        IdentifierType::WASC
+                    ),
                 ];
             }
         }
