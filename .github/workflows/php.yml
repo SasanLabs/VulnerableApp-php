@@ -31,6 +31,14 @@ jobs:
             --form 'file=@upload-test.png;type=image/png' | grep --quiet '"isValid":true'
           curl --fail --silent http://localhost:8080/VulnerableApp-php/images/upload-test.png \
             | grep --quiet --fixed-strings --line-regexp 'test image'
+      - name: Run remote file inclusion integration checks
+        run: |
+          curl --fail --silent 'http://localhost:8080/VulnerableApp-php/RemoteFileInclusion/LEVEL_1?page=http://localhost/VulnerableApp-php/images/rfi-poc.txt' \
+            | grep --quiet RFI_PROOF_42
+          curl --fail --silent 'http://localhost:8080/VulnerableApp-php/RemoteFileInclusion/LEVEL_3?page=file://localhost/etc/hostname' \
+            | grep --quiet '"isValid":false'
+          curl --fail --silent 'http://localhost:8080/VulnerableApp-php/RemoteFileInclusion/LEVEL_4?page=http://localhost/VulnerableApp-php/images/rfi-poc.txt' \
+            | grep --quiet '"isValid":false'
       - name: Stop services
         if: always()
         run: docker compose down --volumes
