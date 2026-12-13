@@ -147,6 +147,9 @@ class Bootstrap
         $this->routing_url_to_mapper[
             "/VulnerableApp-php/RemoteFileInclusion/redirect"
         ] = new Mapper(new ReflectionClass(RemoteFileInclusion::class), "redirect");
+        $this->routing_url_to_mapper[
+            "/VulnerableApp-php/RemoteFileInclusion/templates"
+        ] = new Mapper(new ReflectionClass(RemoteFileInclusion::class), "templates");
 
         $this->routing_url_to_mapper[
             "/VulnerableApp-php/scanner/dast"
