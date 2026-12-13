@@ -35,6 +35,8 @@ jobs:
         run: |
           curl --fail --silent 'http://localhost:8080/VulnerableApp-php/RemoteFileInclusion/LEVEL_1?page=http://localhost/VulnerableApp-php/images/rfi-poc.txt' \
             | grep --quiet RFI_PROOF_42
+          curl --fail --silent 'http://localhost:8080/VulnerableApp-php/RemoteFileInclusion/LEVEL_3?page=file://localhost/etc/hostname' \
+            | grep --quiet '"isValid":false'
           curl --fail --silent 'http://localhost:8080/VulnerableApp-php/RemoteFileInclusion/LEVEL_4?page=http://localhost/VulnerableApp-php/images/rfi-poc.txt' \
             | grep --quiet '"isValid":false'
       - name: Stop services
