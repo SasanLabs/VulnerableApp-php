@@ -27,6 +27,27 @@ The PHP application is exposed at `http://localhost:8080/VulnerableApp-php/`. Mo
 docker compose down --volumes
 ```
 
+## Scanner endpoints
+VulnerableApp-php publishes its DAST ground truth at `/VulnerableApp-php/scanner/dast` and its routes at `/VulnerableApp-php/sitemap.xml`. [VulnerableApp-Facade](https://github.com/SasanLabs/VulnerableApp-facade) merges both with the responses of the other applications at `/scanner/dast` and `/sitemap.xml`.
+
+Each `/scanner/dast` row follows the same [DAST ground-truth schema](https://github.com/SasanLabs/VulnerableApp/blob/master/benchmarks/README.md#dast-ground-truth-schema) as VulnerableApp:
+
+```json
+{
+  "url": "http://localhost:8080/VulnerableApp-php/NoSQLInjection/LEVEL_1",
+  "variant": "UNSECURE",
+  "method": "POST",
+  "protocol": "HTTP",
+  "vulnerabilityTypes": ["MongoDB NoSQL Injection"],
+  "cweIds": [943],
+  "wascIds": [19]
+}
+```
+
+- A row is built from the `VulnerabilityType` entries of the level's hints, or of the vulnerability definition when no hint has a `CUSTOM` entry. The `CUSTOM` values become `vulnerabilityTypes`. The `CWE` and `WASC` values are stored as strings and become `cweIds` and `wascIds`: unique positive integers in ascending order.
+- A value that is not a positive integer is left out, so a list is empty when the row's types have no ID of that kind. Unrestricted File Upload has no WASC mapping, the same as in VulnerableApp.
+- Every row has `method` `POST` and `protocol` `HTTP`: each level takes its input in a POST request, and the application has no WebSocket levels.
+
 ## Contact
 Please raise a github issue for enhancement/issues in VulnerableApp-php or send email to karan.sasan@owasp.org regarding queries
 we will try to resolve issues asap.
