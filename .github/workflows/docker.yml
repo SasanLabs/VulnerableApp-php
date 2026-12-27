@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - '**/*.md'
       - LICENSE
+  workflow_dispatch:
 
 env:
   IMAGE_NAME: sasanlabs/owasp-vulnerableapp-php
