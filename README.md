@@ -39,14 +39,16 @@ Each `/scanner/dast` row follows the same [DAST ground-truth schema](https://git
   "method": "POST",
   "protocol": "HTTP",
   "vulnerabilityTypes": ["MongoDB NoSQL Injection"],
-  "cweIds": [943],
-  "wascIds": [19]
+  "vulnerabilities": [
+    { "label": "MongoDB NoSQL Injection", "cweIds": [943], "wascIds": [19] }
+  ]
 }
 ```
 
-- A row is built from the `VulnerabilityType` entries of the level's hints, or of the vulnerability definition when no hint has a `CUSTOM` entry. The `CUSTOM` values become `vulnerabilityTypes`. The `CWE` and `WASC` values are stored as strings and become `cweIds` and `wascIds`: unique positive integers in ascending order.
-- A value that is not a positive integer is left out, so a list is empty when the row's types have no ID of that kind. Unrestricted File Upload has no WASC mapping, the same as in VulnerableApp.
-- Every row has `method` `POST` and `protocol` `HTTP`: each level takes its input in a POST request, and the application has no WebSocket levels.
+- A row is built from the `VulnerabilityType` entries of the level's hints, or of the vulnerability definition when no hint has a `CUSTOM` entry. The `CUSTOM` values become `vulnerabilityTypes`.
+- `vulnerabilities` has one object per vulnerability. Each `CUSTOM` entry starts an object with its value as the `label`, and the `CWE` and `WASC` entries after it, up to the next `CUSTOM` entry, become that object's `cweIds` and `wascIds`: unique positive integers in ascending order.
+- A value that is not a positive integer is left out, so a list is empty when the vulnerability has no ID of that kind. Unrestricted File Upload has no WASC mapping, the same as in VulnerableApp.
+- Every row has `method` `POST`, and `protocol` `HTTP` because the application has no WebSocket levels.
 
 ## Contact
 Please raise a github issue for enhancement/issues in VulnerableApp-php or send email to karan.sasan@owasp.org regarding queries

@@ -29,7 +29,7 @@ class DASTScanner
     /**
      * Returns the vulnerability types a level's row is built from: the types listed by the
      * level's hints, or the vulnerability definition's types when no hint names a CUSTOM type.
-     * The row's names and its CWE and WASC IDs are all read from this one list, so the IDs
+     * The row's names and its vulnerabilities are both read from this one list, so the IDs
      * always belong to the vulnerability types the row names.
      */
     private function getRowVulnerabilityTypes(
@@ -69,8 +69,8 @@ class DASTScanner
     /**
      * Converts the stored string IDs of one identifier type, CWE or WASC, into the positive
      * integers the DAST ground-truth schema expects, without duplicates and in ascending order.
-     * A value that is not a positive integer is left out instead of being guessed, so a row
-     * without a mapping gets an empty list.
+     * A value that is not a positive integer is left out instead of being guessed, so a
+     * vulnerability without a mapping gets an empty list.
      */
     private function getIdentifiers(
         array $vulnerabilityTypes,
@@ -91,6 +91,51 @@ class DASTScanner
         sort($ids, SORT_NUMERIC);
 
         return $ids;
+    }
+
+    /**
+     * Builds the row's vulnerabilities, one object per expected vulnerability with its own CWE
+     * and WASC IDs. Every module lists a vulnerability as its CUSTOM name followed by that
+     * vulnerability's CWE and WASC entries, so each CUSTOM entry starts a new object labelled
+     * with its value, and the IDs after it belong to that object. IDs listed before any CUSTOM
+     * entry form an object without a label. An object with neither a label nor an ID is
+     * dropped, and identical objects are listed once.
+     */
+    private function getVulnerabilities(array $vulnerabilityTypes): array
+    {
+        $groups = [];
+        foreach ($vulnerabilityTypes as $vulnerabilityType) {
+            if (
+                empty($groups) ||
+                $vulnerabilityType->get_identifier_type() === IdentifierType::CUSTOM
+            ) {
+                $groups[] = [];
+            }
+            $groups[count($groups) - 1][] = $vulnerabilityType;
+        }
+
+        $vulnerabilities = [];
+        foreach ($groups as $group) {
+            $vulnerability = [];
+            if ($group[0]->get_identifier_type() === IdentifierType::CUSTOM) {
+                $vulnerability["label"] = $group[0]->get_value();
+            }
+            $vulnerability["cweIds"] = $this->getIdentifiers($group, IdentifierType::CWE);
+            $vulnerability["wascIds"] = $this->getIdentifiers($group, IdentifierType::WASC);
+
+            if (
+                !isset($vulnerability["label"]) &&
+                empty($vulnerability["cweIds"]) &&
+                empty($vulnerability["wascIds"])
+            ) {
+                continue;
+            }
+            if (!in_array($vulnerability, $vulnerabilities, true)) {
+                $vulnerabilities[] = $vulnerability;
+            }
+        }
+
+        return $vulnerabilities;
     }
 
     private function buildScannerRows(): array
@@ -119,14 +164,7 @@ class DASTScanner
                     "vulnerabilityTypes" => $this->getVulnerabilityTypeNames(
                         $vulnerabilityTypes
                     ),
-                    "cweIds" => $this->getIdentifiers(
-                        $vulnerabilityTypes,
-                        IdentifierType::CWE
-                    ),
-                    "wascIds" => $this->getIdentifiers(
-                        $vulnerabilityTypes,
-                        IdentifierType::WASC
-                    ),
+                    "vulnerabilities" => $this->getVulnerabilities($vulnerabilityTypes),
                 ];
             }
         }
