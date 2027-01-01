@@ -11,6 +11,7 @@ $routing_url_to_class_mapper = Bootstrap::Instance()->get_routing_info();
 if (array_key_exists($uri, $routing_url_to_class_mapper)) {
     echo $routing_url_to_class_mapper[$uri]->invoke();
 } else {
+    http_response_code(404);
     echo $uri . " is not available";
 }
 ?>
